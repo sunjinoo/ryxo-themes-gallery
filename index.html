@@ -104,6 +104,7 @@ function open(n){
   const i = shown.findIndex(t => t.n === n);
   cur = i < 0 ? 0 : i;
   paint();
+  if (location.hash !== '#' + n) history.replaceState(null, '', '#' + n);
   viewer.classList.add('on');
   document.body.style.overflow='hidden';
 }
@@ -119,17 +120,25 @@ function step(d){
   cur = (cur + d + shown.length) % shown.length;
   paint();
 }
+// A theme can be linked to directly: #150 opens theme 150, so a picture can be shared as one link.
+function fromHash(){
+  const m = /^#(\d+)$/.exec(location.hash || '');
+  if (m) { const n = parseInt(m[1],10); if (THEMES.some(t => t.n === n)) open(n); }
+}
+addEventListener('hashchange', fromHash);
 document.getElementById('vnext').onclick = () => step(1);
 document.getElementById('vprev').onclick = () => step(-1);
 document.getElementById('vclose').onclick = close;
 viewer.onclick = e => { if (e.target === viewer) close(); };
-function close(){ viewer.classList.remove('on'); document.body.style.overflow=''; }
+function close(){ viewer.classList.remove('on'); document.body.style.overflow='';
+  if (location.hash) history.replaceState(null, '', location.pathname); }
 addEventListener('keydown', e => {
   if (!viewer.classList.contains('on')) return;
   if (e.key === 'ArrowRight') step(-1);       // RTL: right is previous
   else if (e.key === 'ArrowLeft') step(1);
   else if (e.key === 'Escape') close();
 });
+fromHash();
 let sx = null;
 viewer.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
 viewer.addEventListener('touchend', e => {
